@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="theme-color" content="#faf9f7"/>
+<title>Medicación · TLP</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --bg: #faf9f7;
+    --card: #ffffff;
+    --border: #eeebe6;
+    --text: #1a1a1a;
+    --muted: #aaa;
+    --subtle: #f5f3f0;
+
+    --ser: #5b8fa8;   --ser-bg: #e8f2f7;
+    --top: #6e9e6e;   --top-bg: #eaf4ea;
+    --ari: #c47a3a;   --ari-bg: #faf0e6;
+    --mood: #b89dc4;  --mood-bg: #faf7ff;
+
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); font-family: 'DM Sans', sans-serif; color: var(--text); }
+
+  button { font-family: inherit; cursor: pointer; border: none; background: none; }
+
+  @keyframes slideUp  { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  @keyframes fadeIn   { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes pop      { 0%{transform:scale(1)} 40%{transform:scale(0.93)} 100%{transform:scale(1)} }
+  @keyframes spin     { to { transform: rotate(360deg); } }
+
+  /* ── Layout ── */
+  #app { max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; }
+
+  /* ── Header ── */
+  #header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(250,249,247,0.96); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 18px 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .h-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+  .h-title { font-family: 'Lora', serif; font-size: 19px; font-weight: 700; color: var(--text); line-height: 1.2; }
+  #save-badge {
+    font-size: 11px; padding: 5px 11px; border-radius: 20px;
+    font-weight: 600; transition: all .3s;
+    background: #edf7ed; color: #5a9a5a;
+  }
+
+  /* ── Content ── */
+  #content { padding-top: 8px; padding-bottom: calc(70px + var(--safe-bottom)); }
+
+  /* ── Bottom Nav ── */
+  #nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    background: rgba(250,249,247,0.97); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    padding-bottom: var(--safe-bottom);
+    z-index: 200;
+  }
+  .nav-btn {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 10px 0 8px; color: var(--muted);
+    font-size: 10px; gap: 2px; font-family: inherit;
+    border-top: 2px solid transparent; transition: all .15s;
+  }
+  .nav-btn .nav-icon { font-size: 20px; line-height: 1; }
+  .nav-btn.active { color: var(--ser); font-weight: 700; border-top-color: var(--ser); }
+
+  /* ── Tab Hoy ── */
+  .tab-pad { padding: 0 16px; }
+  .section-title-sm { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .page-title { font-family: 'Lora', serif; font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .page-sub { font-size: 12px; color: var(--muted); margin-bottom: 22px; }
+
+  .med-card {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 18px; border-radius: 16px;
+    border: 2px solid var(--border); background: var(--card);
+    margin-bottom: 10px; transition: all .2s; width: 100%;
+    text-align: left; font-family: inherit;
+    box-shadow: 0 2px 8px rgba(0,0,0,.04);
+  }
+  .med-card.done { box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+  .med-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0; transition: all .2s;
+    background: #f5f5f5; color: #ccc;
+  }
+  .med-icon.done { color: #fff; }
+  .med-name { font-family: 'Lora', serif; font-size: 16px; font-weight: 600; }
+  .med-dose { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .med-status { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-left: auto; color: var(--muted); white-space: nowrap; }
+
+  .mood-box {
+    background: var(--mood-bg); border: 2px solid #e8dff5;
+    border-radius: 16px; padding: 16px 18px; margin-top: 6px;
+  }
+  .mood-box-title { font-size: 12px; font-weight: 700; color: var(--mood); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+  .mood-selected { display: flex; align-items: center; justify-content: space-between; }
+  .mood-selected-info { display: flex; align-items: center; gap: 10px; }
+  .mood-selected-emoji { font-size: 32px; line-height: 1; }
+  .mood-selected-label { font-family: 'Lora', serif; font-size: 16px; color: #555; }
+  .mood-change-btn {
+    border: 1px solid #e8dff5; border-radius: 8px; padding: 6px 12px;
+    background: #fff; font-size: 12px; color: var(--mood); font-family: inherit;
+  }
+  .mood-add-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 14px; border: 2px dashed #e0d4f0;
+    border-radius: 12px; font-size: 14px; color: #c4a8db; font-family: inherit;
+  }
+
+  /* ── Tab Mes ── */
+  .month-nav { display: flex; align-items: center; justify-content: space-between; padding: 0 16px; margin-bottom: 20px; }
+  .month-nav-btn {
+    width: 36px; height: 36px; border-radius: 10px;
+    border: 1px solid var(--border); font-size: 20px; color: #555;
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity .2s;
+  }
+  .month-nav-btn:disabled { opacity: .3; cursor: default; }
+  .month-name { font-family: 'Lora', serif; font-size: 19px; font-weight: 700; }
+
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 16px; margin-bottom: 20px; }
+  .stat-card { background: var(--card); border-radius: 12px; padding: 12px 14px; border: 2px solid #eee; box-shadow: 0 2px 6px rgba(0,0,0,.03); }
+  .stat-pct { font-size: 26px; font-weight: 800; line-height: 1; font-family: 'Lora', serif; }
+  .stat-name { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  .cal-header { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0 16px; margin-bottom: 6px; }
+  .cal-day-label { text-align: center; font-size: 11px; color: var(--muted); font-weight: 600; padding: 4px 0; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; padding: 0 16px; }
+  .cal-cell {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 5px 2px; border-radius: 10px; border: none;
+    font-family: inherit; transition: background .15s;
+  }
+  .cal-cell:disabled { opacity: .3; cursor: default; }
+  .cal-cell.today { background: #eef5f9; outline: 2px solid var(--ser); }
+  .cal-cell.all-done { background: #edf7ed; }
+  .cal-num { font-size: 13px; font-weight: 500; color: #333; line-height: 1.2; }
+  .cal-num.today-num { color: var(--ser); font-weight: 800; }
+  .cal-dots { display: flex; gap: 1.5px; margin-top: 3px; }
+  .cal-dot { width: 5px; height: 5px; border-radius: 50%; background: #e8e8e8; }
+  .cal-mood-emoji { font-size: 10px; margin-top: 2px; line-height: 1; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 14px 16px 0; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* ── Tab Ajustes ── */
+  .ajustes-title { font-family: 'Lora', serif; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .ajustes-sub { font-size: 12px; color: var(--muted); margin-bottom: 22px; }
+  .info-card { background: #f7f9fc; border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; border: 1px solid #e8ecf2; }
+  .info-card-title { font-size: 11px; color: #888; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+  .info-row { display: flex; justify-content: space-between; font-size: 13px; color: #555; margin-bottom: 6px; }
+  .info-row:last-child { margin-bottom: 0; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .status-line { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 11px; }
+
+  .action-btn {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px 18px; border-radius: 14px;
+    border: 2px solid; font-family: inherit;
+    font-size: 15px; font-weight: 700; width: 100%;
+    text-align: left; margin-bottom: 10px; transition: opacity .15s;
+  }
+  .action-btn:active { opacity: .8; }
+  .action-btn-emoji { font-size: 22px; line-height: 1; }
+  .action-btn-sub { font-size: 11px; font-weight: 400; margin-top: 1px; }
+  .tip-box { background: #fffbeb; border-radius: 12px; border: 1px solid #fde68a; padding: 14px 16px; font-size: 12px; color: #78601e; line-height: 1.7; margin-top: 6px; }
+
+  /* ── Bottom Sheets ── */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.38);
+    z-index: 999; backdrop-filter: blur(2px);
+  }
+  .sheet {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    background: #fff; border-radius: 20px 20px 0 0;
+    padding: 0 0 calc(28px + var(--safe-bottom));
+    z-index: 1000; box-shadow: 0 -8px 40px rgba(0,0,0,.18);
+    animation: slideUp .22s ease;
+  }
+  .sheet-handle { width: 40px; height: 4px; background: #ddd; border-radius: 2px; margin: 12px auto 0; }
+  .sheet-title { padding: 14px 20px 10px; font-family: 'Lora', serif; font-size: 17px; font-weight: 700; }
+
+  .mood-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 16px; }
+  .mood-option {
+    display: flex; align-items: center; gap: 8px;
+    padding: 11px 13px; border-radius: 12px;
+    border: 2px solid #eee; background: #f7f7f7;
+    font-family: inherit; font-size: 13px; color: #444;
+    transition: all .15s;
+  }
+  .mood-option.selected { background: #f0e8ff; border-color: var(--mood); }
+  .mood-option-emoji { font-size: 20px; }
+  .mood-clear-btn {
+    display: block; width: calc(100% - 32px); margin: 12px 16px 0;
+    padding: 10px; border: 1.5px solid #eee; border-radius: 12px;
+    background: none; font-size: 13px; color: var(--muted); font-family: inherit;
+  }
+
+  .day-sheet-meds { padding: 0 16px 14px; display: flex; flex-direction: column; gap: 9px; }
+  .day-med-btn {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px; border-radius: 12px;
+    border: 2px solid #eee; background: #fff; font-family: inherit;
+    text-align: left; transition: all .2s;
+  }
+  .day-med-btn.done { border-color: var(--c); background: var(--cbg); }
+  .day-med-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: #f5f5f5; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: #ccc; flex-shrink: 0; transition: all .2s;
+  }
+  .day-med-icon.done { color: #fff; }
+  .day-mood-section { padding: 14px 16px 0; border-top: 1px solid #f0ede8; }
+  .day-mood-label { font-size: 12px; color: var(--mood); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+  .day-mood-pills { display: flex; gap: 7px; flex-wrap: wrap; }
+  .day-mood-pill {
+    padding: 7px 11px; border-radius: 20px;
+    border: 2px solid #eee; background: #fafafa;
+    font-size: 17px; font-family: inherit; transition: all .15s;
+  }
+  .day-mood-pill.selected { border-color: var(--mood); background: #f0e8ff; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+    background: #1a1a1a; color: #fff; font-size: 13px; font-weight: 600;
+    padding: 10px 22px; border-radius: 20px; z-index: 2000;
+    white-space: nowrap; box-shadow: 0 4px 20px rgba(0,0,0,.25);
+    display: none; animation: fadeIn .2s ease;
+  }
+
+  .pop { animation: pop .2s ease; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div>
+      <div class="h-label">Control de medicación</div>
+      <div class="h-title">TLP · Registro diario</div>
+    </div>
+    <div id="save-badge">✓ Guardado</div>
+  </div>
+
+  <div id="content"></div>
+
+  <nav id="nav">
+    <button class="nav-btn active" data-tab="hoy" onclick="switchTab('hoy')">
+      <span class="nav-icon">💊</span>Hoy
+    </button>
+    <button class="nav-btn" data-tab="mes" onclick="switchTab('mes')">
+      <span class="nav-icon">📅</span>Mes
+    </button>
+    <button class="nav-btn" data-tab="ajustes" onclick="switchTab('ajustes')">
+      <span class="nav-icon">⚙️</span>Datos
+    </button>
+  </nav>
+</div>
+
+<div id="toast"></div>
+<input type="file" id="import-input" accept=".json" style="display:none" onchange="importJSON(event)"/>
+
+<!-- Bottom sheets -->
+<div id="overlay" class="overlay" style="display:none" onclick="closeSheet()"></div>
+<div id="mood-sheet" class="sheet" style="display:none"></div>
+<div id="day-sheet"  class="sheet" style="display:none"></div>
+
+<script>
+// ── Config ──────────────────────────────────────────────────────────────────
+const MEDS = [
+  { id:'sertralina',  label:'Sertralina',  dose:'50 mg · 1 pastilla', color:'#5b8fa8', bg:'#e8f2f7', cssVar:'--ser' },
+  { id:'topiramato',  label:'Topiramato',  dose:'50 mg · 1 pastilla', color:'#6e9e6e', bg:'#eaf4ea', cssVar:'--top' },
+  { id:'aripiprazol', label:'Aripiprazol', dose:'5 mg · ½ pastilla',  color:'#c47a3a', bg:'#faf0e6', cssVar:'--ari' },
+];
+const MOODS = [
+  { id:1, emoji:'🌟', label:'Muy bien'    },
+  { id:2, emoji:'😊', label:'Bien'        },
+  { id:3, emoji:'😐', label:'Regular'     },
+  { id:4, emoji:'😔', label:'Bajo'        },
+  { id:5, emoji:'😢', label:'Triste'      },
+  { id:6, emoji:'😡', label:'Irritable'   },
+  { id:7, emoji:'🌪️', label:'Desbordada' },
+];
+const MONTHS   = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const DAYS_SH  = ['D','L','M','X','J','V','S'];
+const STORAGE_KEY = 'medicacion-tlp-v2';
+
+// ── State ────────────────────────────────────────────────────────────────────
+let log       = {};
+let tab       = 'hoy';
+let viewYear, viewMonth;
+const now     = new Date();
+const ty = now.getFullYear(), tm = now.getMonth(), td = now.getDate();
+
+function init() {
+  viewYear  = ty;
+  viewMonth = tm;
+  try { log = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { log = {}; }
+  render();
+}
+
+// ── Keys ─────────────────────────────────────────────────────────────────────
+function kMed(id,y,m,d) { return `${y}-${m}-${d}-${id}`; }
+function kMood(y,m,d)   { return `${y}-${m}-${d}-mood`; }
+function isDone(id,d,y=viewYear,m=viewMonth) { return !!log[kMed(id,y,m,d)]; }
+function getMood(d,y=viewYear,m=viewMonth)   { return log[kMood(y,m,d)] || null; }
+
+// ── Persist ──────────────────────────────────────────────────────────────────
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(log));
+    setBadge(true);
+  } catch { setBadge(false); }
+}
+function setBadge(ok) {
+  const b = document.getElementById('save-badge');
+  b.textContent = ok ? '✓ Guardado' : '⚠ Error';
+  b.style.background = ok ? '#edf7ed' : '#fdecea';
+  b.style.color = ok ? '#5a9a5a' : '#c0392b';
+}
+
+// ── Actions ──────────────────────────────────────────────────────────────────
+function toggleDose(medId, day, y=viewYear, m=viewMonth) {
+  const key = kMed(medId,y,m,day);
+  log[key] = !log[key];
+  if (!log[key]) delete log[key];
+  save(); render();
+}
+function setMood(day, moodId, y=viewYear, m=viewMonth) {
+  const key = kMood(y,m,day);
+  if (moodId) log[key] = moodId; else delete log[key];
+  save(); render();
+}
+function prevMonth() {
+  if (viewMonth === 0) { viewMonth = 11; viewYear--; }
+  else viewMonth--;
+  render();
+}
+function nextMonth() {
+  if (viewMonth === tm && viewYear === ty) return;
+  if (viewMonth === 11) { viewMonth = 0; viewYear++; }
+  else viewMonth++;
+  render();
+}
+function switchTab(t) {
+  tab = t;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  render();
+}
+
+// ── Derived ───────────────────────────────────────────────────────────────────
+function getDaysInMonth(y,m) { return new Date(y,m+1,0).getDate(); }
+function getFirstDay(y,m)    { return new Date(y,m,1).getDay(); }
+function adherence(medId) {
+  const isNow = viewYear===ty && viewMonth===tm;
+  const cap = isNow ? td : getDaysInMonth(viewYear,viewMonth);
+  let done = 0;
+  for (let d=1; d<=cap; d++) if (isDone(medId,d)) done++;
+  return cap > 0 ? Math.round(done/cap*100) : 0;
+}
+function topMood() {
+  const isNow = viewYear===ty && viewMonth===tm;
+  const cap = isNow ? td : getDaysInMonth(viewYear,viewMonth);
+  const counts = {};
+  for (let d=1; d<=cap; d++) { const m=getMood(d); if (m) counts[m]=(counts[m]||0)+1; }
+  const top = Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+  return top ? MOODS.find(m=>m.id===+top[0]) : null;
+}
+
+// ── Sheets ────────────────────────────────────────────────────────────────────
+function openMoodSheet(day) {
+  const mood = getMood(day,ty,tm);
+  const moodObj = mood ? MOODS.find(m=>m.id===mood) : null;
+  const sheet = document.getElementById('mood-sheet');
+  sheet.innerHTML = `
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Estado de ánimo · Día ${day}</div>
+    <div class="mood-grid">
+      ${MOODS.map(m=>`
+        <button class="mood-option ${mood===m.id?'selected':''}" onclick="setMood(${day},${mood===m.id?'null':m.id},${ty},${tm});closeSheet();renderContent()">
+          <span class="mood-option-emoji">${m.emoji}</span>${m.label}
+        </button>`).join('')}
+    </div>
+    ${moodObj ? `<button class="mood-clear-btn" onclick="setMood(${day},null,${ty},${tm});closeSheet();renderContent()">✕ Borrar selección</button>` : ''}
+  `;
+  showSheet('mood-sheet');
+}
+
+function openDaySheet(day) {
+  const isNow = viewYear===ty && viewMonth===tm;
+  const isFuture = isNow && day > td;
+  const mood = getMood(day);
+  const sheet = document.getElementById('day-sheet');
+  sheet.innerHTML = `
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">${MONTHS[viewMonth]} ${day}</div>
+    <div class="day-sheet-meds">
+      ${MEDS.map(med => {
+        const done = isDone(med.id,day);
+        return `
+          <button class="day-med-btn ${done?'done':''}" style="--c:${med.color};--cbg:${med.bg}"
+            ${isFuture?'disabled':''} onclick="toggleDose('${med.id}',${day});renderDaySheet(${day})">
+            <div class="day-med-icon ${done?'done':''}" style="${done?`background:${med.color}`:''}">
+              ${done ? '✓' : '·'}
+            </div>
+            <div>
+              <div style="font-family:'Lora',serif;font-size:14px;font-weight:600;color:${done?med.color:'#555'}">${med.label}</div>
+              <div style="font-size:11px;color:#aaa">${med.dose}</div>
+            </div>
+          </button>`;
+      }).join('')}
+    </div>
+    <div class="day-mood-section">
+      <div class="day-mood-label">Estado de ánimo</div>
+      <div class="day-mood-pills">
+        ${MOODS.map(m=>`
+          <button class="day-mood-pill ${mood===m.id?'selected':''}"
+            ${isFuture?'disabled':''}
+            onclick="setMood(${day},${mood===m.id?'null':m.id});renderDaySheet(${day})">
+            ${m.emoji}
+          </button>`).join('')}
+      </div>
+    </div>
+  `;
+  showSheet('day-sheet');
+}
+
+function renderDaySheet(day) {
+  // Re-render day sheet in place (after toggle)
+  openDaySheet(day);
+  // Keep sheet visible
+}
+
+function showSheet(id) {
+  document.getElementById('overlay').style.display = 'block';
+  document.getElementById(id).style.display = 'block';
+  document.getElementById(id).style.animation = 'slideUp .22s ease';
+}
+function closeSheet() {
+  document.getElementById('overlay').style.display = 'none';
+  document.getElementById('mood-sheet').style.display = 'none';
+  document.getElementById('day-sheet').style.display  = 'none';
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function renderContent() {
+  const el = document.getElementById('content');
+  if (tab === 'hoy')     el.innerHTML = renderHoy();
+  else if (tab === 'mes') el.innerHTML = renderMes();
+  else                    el.innerHTML = renderAjustes();
+}
+function render() { renderContent(); }
+
+function renderHoy() {
+  const todayDone = MEDS.filter(med=>isDone(med.id,td,ty,tm)).length;
+  const allDone   = todayDone === MEDS.length;
+  const dateStr   = now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+
+  return `<div class="tab-pad" style="padding-top:14px">
+    <div class="section-title-sm">${dateStr}</div>
+    <div class="page-title">Medicación de hoy</div>
+    <div class="page-sub" style="color:${allDone?'#5a9a5a':'#aaa'}">
+      ${allDone ? '✓ ¡Todo tomado por hoy! 🎉' : `${todayDone} de ${MEDS.length} tomados`}
+    </div>
+
+    ${MEDS.map(med => {
+      const done = isDone(med.id,td,ty,tm);
+      return `
+        <button class="med-card ${done?'done':''}"
+          style="${done?`border-color:${med.color};background:${med.bg};box-shadow:0 4px 16px ${med.color}28`:''}"
+          onclick="toggleDose('${med.id}',${td},${ty},${tm})">
+          <div class="med-icon ${done?'done':''}" style="${done?`background:${med.color}`:''}">
+            ${done ? '✓' : '💊'}
+          </div>
+          <div>
+            <div class="med-name" style="color:${done?med.color:'#333'}">${med.label}</div>
+            <div class="med-dose">${med.dose}</div>
+          </div>
+          <div class="med-status" style="color:${done?med.color:'#ccc'}">
+            ${done ? 'Tomado' : 'Pendiente'}
+          </div>
+        </button>`;
+    }).join('')}
+
+    <div class="mood-box" style="margin-top:8px">
+      <div class="mood-box-title">Estado de ánimo</div>
+      ${getMood(td,ty,tm) ? (() => {
+          const mo = MOODS.find(m=>m.id===getMood(td,ty,tm));
+          return `<div class="mood-selected">
+            <div class="mood-selected-info">
+              <span class="mood-selected-emoji">${mo.emoji}</span>
+              <span class="mood-selected-label">${mo.label}</span>
+            </div>
+            <button class="mood-change-btn" onclick="openMoodSheet(${td})">Cambiar</button>
+          </div>`;
+        })() : `<button class="mood-add-btn" onclick="openMoodSheet(${td})">
+          <span style="font-size:22px">🙂</span> ¿Cómo te sientes hoy?
+        </button>`}
+    </div>
+  </div>`;
+}
+
+function renderMes() {
+  const days = getDaysInMonth(viewYear,viewMonth);
+  const first = getFirstDay(viewYear,viewMonth);
+  const isNow  = viewYear===ty && viewMonth===tm;
+  const canNext = !(viewMonth===tm && viewYear===ty);
+  const tm2 = topMood();
+
+  const cells = Array(first).fill(null).concat(Array.from({length:days},(_,i)=>i+1));
+
+  return `<div>
+    <div class="month-nav" style="padding-top:14px">
+      <button class="month-nav-btn" onclick="prevMonth()">‹</button>
+      <div class="month-name">${MONTHS[viewMonth]} ${viewYear}</div>
+      <button class="month-nav-btn" onclick="nextMonth()" ${!canNext?'disabled':''}>›</button>
+    </div>
+
+    <div class="stats-grid">
+      ${MEDS.map(med=>`
+        <div class="stat-card" style="border-color:${med.bg}">
+          <div class="stat-pct" style="color:${med.color}">${adherence(med.id)}%</div>
+          <div class="stat-name">${med.label}</div>
+        </div>`).join('')}
+      <div class="stat-card" style="border-color:#ede8f5">
+        <div style="font-size:26px;line-height:1">${tm2?tm2.emoji:'–'}</div>
+        <div class="stat-name" style="color:#b89dc4">${tm2?tm2.label:'Sin datos'}</div>
+      </div>
+    </div>
+
+    <div class="cal-header">
+      ${DAYS_SH.map(d=>`<div class="cal-day-label">${d}</div>`).join('')}
+    </div>
+    <div class="cal-grid">
+      ${cells.map((day,i) => {
+        if (!day) return `<div></div>`;
+        const isToday  = isNow && day===td;
+        const isFuture = isNow && day>td;
+        const mood     = getMood(day);
+        const moodObj  = mood ? MOODS.find(m=>m.id===mood) : null;
+        const doneCount = MEDS.filter(med=>isDone(med.id,day)).length;
+        const allDone   = !isFuture && doneCount===MEDS.length;
+        return `
+          <button class="cal-cell ${isToday?'today':''} ${allDone?'all-done':''}"
+            ${isFuture?'disabled':''} onclick="openDaySheet(${day})">
+            <span class="cal-num ${isToday?'today-num':''}">${day}</span>
+            <div class="cal-dots">
+              ${MEDS.map(med=>`<div class="cal-dot" style="${isDone(med.id,day)?`background:${med.color}`:''}"></div>`).join('')}
+            </div>
+            <span class="cal-mood-emoji">${moodObj?moodObj.emoji:' '}</span>
+          </button>`;
+      }).join('')}
+    </div>
+
+    <div class="legend">
+      ${MEDS.map(med=>`
+        <span class="legend-item">
+          <span class="legend-dot" style="background:${med.color}"></span>${med.label}
+        </span>`).join('')}
+    </div>
+  </div>`;
+}
+
+function renderAjustes() {
+  const totalReg = Object.keys(log).length;
+  const dataKB   = (JSON.stringify(log).length/1024).toFixed(1);
+  let saveOk = true;
+  try { localStorage.setItem('_test','1'); localStorage.removeItem('_test'); } catch { saveOk=false; }
+
+  return `<div class="tab-pad" style="padding-top:14px">
+    <div class="ajustes-title">Datos y respaldo</div>
+    <div class="ajustes-sub">Los registros se guardan automáticamente en este dispositivo.</div>
+
+    <div class="info-card">
+      <div class="info-card-title">Almacenamiento local</div>
+      <div class="info-row"><span>Registros guardados</span><strong>${totalReg}</strong></div>
+      <div class="info-row"><span>Tamaño de datos</span><strong>${dataKB} KB</strong></div>
+      <div class="status-line">
+        <span class="status-dot" style="background:${saveOk?'#5a9a5a':'#c0392b'}"></span>
+        <span style="color:${saveOk?'#5a9a5a':'#c0392b'};font-size:11px">
+          ${saveOk ? 'Guardado correctamente en este dispositivo' : 'Error al guardar — sin espacio disponible'}
+        </span>
+      </div>
+    </div>
+
+    <button class="action-btn" style="border-color:#5b8fa8;background:#eef5f9;color:#5b8fa8" onclick="exportJSON()">
+      <span class="action-btn-emoji">📤</span>
+      <div>
+        <div>Exportar datos</div>
+        <div class="action-btn-sub" style="color:#7fa5bc">Descarga un archivo JSON de respaldo</div>
+      </div>
+    </button>
+
+    <button class="action-btn" style="border-color:#6e9e6e;background:#eaf4ea;color:#6e9e6e" onclick="document.getElementById('import-input').click()">
+      <span class="action-btn-emoji">📥</span>
+      <div>
+        <div>Importar datos</div>
+        <div class="action-btn-sub" style="color:#89b489">Restaura desde un archivo JSON</div>
+      </div>
+    </button>
+
+    <button class="action-btn" style="border-color:#e8ddd5;background:#fdf7f4;color:#c47a3a" onclick="resetData()">
+      <span class="action-btn-emoji">🗑</span>
+      <div>
+        <div>Borrar todos los datos</div>
+        <div class="action-btn-sub" style="color:#d4956a">No se puede deshacer</div>
+      </div>
+    </button>
+
+    <div class="tip-box">
+      💡 <strong>Consejo:</strong> Exporta tus datos cada semana como respaldo.
+      Si cambias de teléfono, importa el archivo JSON en el nuevo dispositivo.
+    </div>
+  </div>`;
+}
+
+// ── Export / Import / Reset ──────────────────────────────────────────────────
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(log,null,2)], {type:'application/json'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `medicacion-tlp-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('✓ Archivo exportado');
+}
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      log = JSON.parse(ev.target.result);
+      save(); render();
+      showToast('✓ Datos importados correctamente');
+    } catch { showToast('⚠ Archivo inválido'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+function resetData() {
+  if (!confirm('¿Borrar todos los registros?\nEsta acción no se puede deshacer.')) return;
+  log = {};
+  localStorage.removeItem(STORAGE_KEY);
+  render();
+  showToast('Datos eliminados');
+}
+
+// ── Toast ────────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2800);
+}
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
